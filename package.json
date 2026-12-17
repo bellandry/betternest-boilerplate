@@ -13,6 +13,7 @@
     "smoke-test": "tsx scripts/smoke-test.ts",
     "test:unit": "tsx scripts/test-generator.ts",
     "test:pack": "tsx scripts/test-packaged-cli.ts",
+    "test:deployment": "tsx scripts/test-deployment-contract.ts",
     "cli:build": "pnpm --filter create-betternest-app build",
     "cli:dev": "pnpm --filter create-betternest-app build && node packages/cli/dist/index.js",
     "changeset": "changeset",
