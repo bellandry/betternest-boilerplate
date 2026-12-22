@@ -33,6 +33,14 @@ npx create-betternest-app my-app --db=prisma-sqlite --yes
 # Preview a selection without creating files
 npx create-betternest-app my-app --db=prisma-sqlite --dry-run --yes
 
+# Diagnose a generated project
+cd my-app
+npx create-betternest-app doctor
+npx create-betternest-app doctor --check
+
+# Preview template drift without changing files
+npx create-betternest-app update --check
+
 # All flags
 npx create-betternest-app my-app \
   --db=prisma-postgresql \
@@ -43,28 +51,29 @@ npx create-betternest-app my-app \
 
 ## Flags
 
-| Flag | Values | Default | Description |
-|---|---|---|---|
-| `[project-name]` | valid npm/folder name | prompted | Positional |
-| `--db` | `prisma-postgresql`, `prisma-mysql`, `prisma-sqlite`, `drizzle-postgresql`, `drizzle-mysql`, `drizzle-sqlite` | prompted (default: SQLite) | ORM-engine combo |
-| `--auth` | `email-password,google,github` (CSV) | all three | Auth providers |
-| `--pm` | `pnpm` | `pnpm` | Package manager of the generated workspace |
-| `--no-install` | — | runs install | Skip dependency install |
-| `--no-git` | — | runs `git init` | Skip git init |
-| `-y`, `--yes` | — | interactive | Skip prompts |
-| `--dry-run` | — | false | Print the resolved plan without writing files |
-| `-h`, `--help` | — | — | Show help |
+| Flag             | Values                                                                                                        | Default                    | Description                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------ |
+| `[project-name]` | valid npm/folder name                                                                                         | prompted                   | Positional                                                               |
+| `--db`           | `prisma-postgresql`, `prisma-mysql`, `prisma-sqlite`, `drizzle-postgresql`, `drizzle-mysql`, `drizzle-sqlite` | prompted (default: SQLite) | ORM-engine combo                                                         |
+| `--auth`         | `email-password,google,github` (CSV)                                                                          | all three                  | Auth providers                                                           |
+| `--pm`           | `pnpm`                                                                                                        | `pnpm`                     | Package manager of the generated workspace                               |
+| `--no-install`   | —                                                                                                             | runs install               | Skip dependency install                                                  |
+| `--no-git`       | —                                                                                                             | runs `git init`            | Skip git init                                                            |
+| `-y`, `--yes`    | —                                                                                                             | interactive                | Skip prompts                                                             |
+| `--dry-run`      | —                                                                                                             | false                      | Print the resolved plan without writing files                            |
+| `--check`        | —                                                                                                             | false                      | Run doctor runtime checks or preview update drift without changing files |
+| `-h`, `--help`   | —                                                                                                             | —                          | Show help                                                                |
 
 ## Database combos
 
-| ID | Engine | ORM | Docker needed |
-|---|---|---|---|
-| `prisma-postgresql` | PostgreSQL | Prisma v7 | yes |
-| `prisma-mysql` | MySQL | Prisma v7 | yes |
-| `prisma-sqlite` | SQLite | Prisma v7 | no |
-| `drizzle-postgresql` | PostgreSQL | Drizzle | yes |
-| `drizzle-mysql` | MySQL | Drizzle | yes |
-| `drizzle-sqlite` | SQLite | Drizzle | no |
+| ID                   | Engine     | ORM       | Docker needed |
+| -------------------- | ---------- | --------- | ------------- |
+| `prisma-postgresql`  | PostgreSQL | Prisma v7 | yes           |
+| `prisma-mysql`       | MySQL      | Prisma v7 | yes           |
+| `prisma-sqlite`      | SQLite     | Prisma v7 | no            |
+| `drizzle-postgresql` | PostgreSQL | Drizzle   | yes           |
+| `drizzle-mysql`      | MySQL      | Drizzle   | yes           |
+| `drizzle-sqlite`     | SQLite     | Drizzle   | no            |
 
 ## After scaffolding
 
@@ -81,6 +90,34 @@ docker compose up -d
 pnpm db:push                   # push schema to database
 pnpm dev                       # start API (4000) + Web (3000)
 ```
+
+## Diagnostics and safe updates
+
+Run the diagnostic command from a generated project root:
+
+```bash
+npx create-betternest-app doctor
+```
+
+It checks the BetterNest manifest, Node.js, pnpm, environment files, required
+values, dependencies, and core workspace scripts. It does not print secret
+values. Once the project is running, add `--check` to probe the browser-facing
+health endpoints:
+
+```bash
+npx create-betternest-app doctor --check
+```
+
+To inspect whether the project has drifted from the current templates without
+writing anything, run:
+
+```bash
+npx create-betternest-app update --check
+```
+
+`update --check` reports added files, safe updates, and conflicts. Use
+`update --dry-run` for the equivalent preview; plain `update` applies only safe
+changes and never overwrites user-modified files.
 
 ## Deployment
 
@@ -104,11 +141,11 @@ run the CLI itself, but not to install the generated monorepo.
 A multi-stage Dockerfile is included (`apps/api/Dockerfile`) with `turbo prune`
 for minimal image size. Platform configs are ready:
 
-| Host | Config file | Notes |
-|---|---|---|
-| **Railway** | `railway.json` | Auto-detected. Add Postgres via the dashboard. |
-| **Fly.io** | `fly.toml` | Run `fly launch`. Attach Postgres via `fly postgres create`. |
-| **Render** | `render.yaml` | Blueprint — provisions API + managed Postgres automatically. |
+| Host        | Config file    | Notes                                                        |
+| ----------- | -------------- | ------------------------------------------------------------ |
+| **Railway** | `railway.json` | Auto-detected. Add Postgres via the dashboard.               |
+| **Fly.io**  | `fly.toml`     | Run `fly launch`. Attach Postgres via `fly postgres create`. |
+| **Render**  | `render.yaml`  | Blueprint — provisions API + managed Postgres automatically. |
 
 ### Backend — VPS (Docker Compose)
 
@@ -123,12 +160,12 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     ports:
-      - "4000:4000"
+      - '4000:4000'
     environment:
       DATABASE_URL: ${DATABASE_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       WEB_URL: ${WEB_URL}
-      PORT: "4000"
+      PORT: '4000'
     restart: unless-stopped
 
   # If you need a database on the VPS:
@@ -180,22 +217,22 @@ For teams deploying to multiple VPS instances, an Ansible playbook skeleton:
 - hosts: production
   vars:
     project_dir: /opt/my-app
-    repo_url: git@github.com:<your-username>/<your-repo>.git  # ← your project repo, not the boilerplate
+    repo_url: git@github.com:<your-username>/<your-repo>.git # ← your project repo, not the boilerplate
   tasks:
     - name: Clone repo
       git:
-        repo: "{{ repo_url }}"
-        dest: "{{ project_dir }}"
+        repo: '{{ repo_url }}'
+        dest: '{{ project_dir }}'
         version: main
 
     - name: Set up .env
       template:
         src: .env.j2
-        dest: "{{ project_dir }}/.env"
+        dest: '{{ project_dir }}/.env'
 
     - name: Build and start services
       community.docker.docker_compose_v2:
-        project_src: "{{ project_dir }}"
+        project_src: '{{ project_dir }}'
         files:
           - docker-compose.prod.yml
         build: always

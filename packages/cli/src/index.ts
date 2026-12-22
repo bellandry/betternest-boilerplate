@@ -9,6 +9,7 @@ import { initGit } from './steps/init-git';
 import { installDependencies } from './steps/install-dependencies';
 import { printNextSteps } from './steps/print-next-steps';
 import { runUpdate, UPDATE_HELP_TEXT } from './update';
+import { DOCTOR_HELP_TEXT, runDoctor } from './doctor';
 
 // Templates are copied next to this bundle at build time (see tsup.config.ts).
 const TEMPLATES_DIR = path.join(__dirname, 'templates');
@@ -71,6 +72,18 @@ async function main(): Promise<void> {
       ? path.resolve(process.cwd(), flags.projectName)
       : process.cwd();
     await runUpdate(flags, targetDir, TEMPLATES_DIR);
+    return;
+  }
+  if (argv[0] === 'doctor') {
+    const flags = parseFlags(argv.slice(1));
+    if (flags.help) {
+      process.stdout.write(`${DOCTOR_HELP_TEXT}\n`);
+      return;
+    }
+    const targetDir = flags.projectName
+      ? path.resolve(process.cwd(), flags.projectName)
+      : process.cwd();
+    await runDoctor(flags, targetDir);
     return;
   }
 

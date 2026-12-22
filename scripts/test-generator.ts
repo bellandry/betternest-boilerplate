@@ -11,6 +11,7 @@ import { validateEnvironment } from '../templates/base/apps/api/src/config';
 import { parseFlags } from '../packages/cli/src/flags';
 import { resolvePlan } from '../packages/cli/src/resolve-selection';
 import { runUpdate } from '../packages/cli/src/update';
+import { runDoctor } from '../packages/cli/src/doctor';
 
 const templatesDir = path.resolve(__dirname, '..', 'templates');
 
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
       ),
     /cannot be combined/,
   );
+  assert.equal(parseFlags(['doctor', '--check']).check, true);
 
   const dbs = await listDbCombos({ templatesDir });
   assert.deepEqual(dbs.map((db) => db.id).sort(), [
@@ -250,6 +252,40 @@ async function main(): Promise<void> {
     fs.writeFileSync(updateReadme, '# User-owned README\n');
     await runUpdate(parseFlags(['--dry-run']), updateOut, templatesDir);
     assert.equal(fs.readFileSync(updateReadme, 'utf8'), '# User-owned README\n');
+    const updateCheckManifest = fs.readFileSync(path.join(updateOut, '.betternest.json'), 'utf8');
+    await runUpdate(parseFlags(['--check']), updateOut, templatesDir);
+    assert.equal(
+      fs.readFileSync(path.join(updateOut, '.betternest.json'), 'utf8'),
+      updateCheckManifest,
+    );
+    assert.equal(fs.readFileSync(updateReadme, 'utf8'), '# User-owned README\n');
+
+    const doctorOut = path.join(tmpRoot, 'doctor-fixture');
+    await generateProject(
+      { projectName: 'doctor-fixture', db: 'prisma-sqlite', authProviders: ['email-password'] },
+      doctorOut,
+      { templatesDir },
+    );
+    fs.mkdirSync(path.join(doctorOut, 'node_modules'));
+    fs.writeFileSync(
+      path.join(doctorOut, '.env'),
+      [
+        'DATABASE_URL=file:./data.db',
+        'BETTER_AUTH_SECRET=doctor-test-secret-with-at-least-32-characters',
+        'WEB_URL=http://localhost:3000',
+      ].join('\n') + '\n',
+    );
+    fs.copyFileSync(
+      path.join(doctorOut, 'apps/web/.env.example'),
+      path.join(doctorOut, 'apps/web/.env'),
+    );
+    const doctorReport = await runDoctor(parseFlags([]), doctorOut);
+    assert.equal(doctorReport.ok, true);
+    fs.rmSync(path.join(doctorOut, '.env'));
+    await assert.rejects(
+      () => runDoctor(parseFlags([]), doctorOut),
+      /Doctor found blocking errors/,
+    );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

@@ -151,8 +151,8 @@ export async function runUpdate(
         `\n${conflicts.length} conflict(s) require manual review; no conflicting file will be overwritten.`,
       );
     }
-    if (flags.dryRun) {
-      console.log('\nDry run complete. No files were changed.');
+    if (flags.dryRun || flags.check) {
+      console.log(`\n${flags.check ? 'Check' : 'Dry run'} complete. No files were changed.`);
       return;
     }
 
@@ -188,7 +188,7 @@ export const UPDATE_HELP_TEXT = `
 create-betternest-app update — safely update an existing generated project
 
 Usage:
-  create-betternest-app update [project-path] [--dry-run]
+  create-betternest-app update [project-path] [--dry-run] [--check]
 
 Behavior:
   New files are added automatically.
@@ -198,6 +198,7 @@ Behavior:
 
 Options:
   --dry-run            Preview changes without writing files
+  --check              Check for template drift without changing files
   -v, --verbose        Print full stack traces on error
   -h, --help           Show this help
 `;

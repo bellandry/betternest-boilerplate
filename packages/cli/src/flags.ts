@@ -16,6 +16,7 @@ export interface RawFlags {
   skipUi: boolean;
   yes: boolean;
   dryRun: boolean;
+  check: boolean;
   verbose: boolean;
   help: boolean;
 }
@@ -27,6 +28,7 @@ export function parseFlags(argv: string[]): RawFlags {
   const flags: RawFlags = {
     yes: false,
     dryRun: false,
+    check: false,
     verbose: false,
     help: false,
     skipAuth: false,
@@ -43,6 +45,10 @@ export function parseFlags(argv: string[]): RawFlags {
     }
     if (arg === '--dry-run') {
       flags.dryRun = true;
+      continue;
+    }
+    if (arg === '--check') {
+      flags.check = true;
       continue;
     }
     if (arg === '-v' || arg === '--verbose') {
@@ -149,6 +155,7 @@ Options:
   --skip-ui            Omit the shared @repo/ui package and use plain HTML controls
   -y, --yes            Use defaults / provided flags, skip all prompts
   --dry-run            Print the resolved plan without writing files
+  --check              Run runtime checks for doctor or a non-destructive update preview
   -v, --verbose        Print full stack traces on error
   -h, --help           Show this help
 
